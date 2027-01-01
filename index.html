@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07152f">
+<title>QUIZPRO – Tudáspróba</title>
+<style>
+:root{--bg:#061126;--panel:#0b1d3d;--panel2:#102750;--blue:#1677ff;--cyan:#37c9ff;--text:#f4f8ff;--muted:#a9bad6;--green:#21c77a;--red:#ff5268;--gold:#ffc94a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#123b78 0,#07152f 48%,#030a18 100%);color:var(--text);font-family:Inter,system-ui,Arial,sans-serif;min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px clamp(16px,4vw,48px);border-bottom:1px solid #24416b;background:#061126cc;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
+.logo{font-size:27px;font-weight:950;letter-spacing:2px}.logo span{color:var(--cyan)}.tag{color:var(--muted);font-size:12px;letter-spacing:2px}
+main{width:min(1080px,94%);margin:30px auto 70px}.screen{display:none}.screen.active{display:block}
+.hero{text-align:center;padding:34px 12px 25px}.hero h1{font-size:clamp(34px,7vw,62px);margin:0 0 8px;letter-spacing:-2px}.hero h1 em{font-style:normal;color:var(--cyan)}.hero p{color:var(--muted);margin:0}
+.panel{background:linear-gradient(145deg,#10264a,#091a36);border:1px solid #24436e;border-radius:22px;padding:24px;box-shadow:0 18px 55px #0005;margin:16px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}.gamecard{background:linear-gradient(145deg,#14366b,#0a1d3d);border:1px solid #2c5b98;border-radius:20px;padding:24px;text-align:left;cursor:pointer;transition:.2s}.gamecard:hover{transform:translateY(-4px);border-color:var(--cyan);box-shadow:0 10px 35px #087dff33}.gamecard h2{margin:8px 0;font-size:25px}.gamecard p{color:var(--muted);min-height:42px}.gamecard .symbol{font-size:34px}
+button,.btn{border:0;border-radius:12px;padding:13px 18px;font-weight:800;color:white;background:linear-gradient(100deg,#1268e9,#168dfb);cursor:pointer;font-size:15px;transition:.15s}button:hover{filter:brightness(1.13);transform:translateY(-1px)}button.secondary{background:#18345c;border:1px solid #345782}button.danger{background:#a82c43}button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+input,select,textarea{width:100%;padding:13px 14px;border:1px solid #345782;border-radius:11px;background:#06152d;color:white;font:inherit;margin:7px 0 14px;outline:none}input:focus,select:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #37c9ff22}label{display:block;color:#c5d5ec;font-size:13px;font-weight:700}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.muted{color:var(--muted)}.small{font-size:12px}.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.stat{background:#071831;border:1px solid #24436b;border-radius:14px;padding:14px;text-align:center}.stat b{font-size:25px;display:block;color:var(--cyan)}.stat span{font-size:12px;color:var(--muted)}
+.pill{display:inline-block;padding:6px 10px;border-radius:30px;background:#123d70;color:#bfeaff;font-size:12px;font-weight:800}
+.answer{display:block;width:100%;text-align:left;margin:10px 0;background:#10294f;border:1px solid #31527c;padding:16px;border-radius:13px}.answer.correct{background:#0d573f;border-color:var(--green)}.answer.wrong{background:#68283a;border-color:var(--red)}
+.progress{height:9px;background:#203653;border-radius:9px;overflow:hidden;margin:16px 0}.progress div{height:100%;width:0;background:linear-gradient(90deg,#0877ff,#42d8ff);transition:width .25s}
+.qtitle{font-size:clamp(20px,4vw,29px);line-height:1.3;margin:18px 0}.notice{padding:12px 14px;border-radius:12px;background:#112e54;color:#cce5ff;margin:12px 0}.hidden{display:none!important}
+footer{text-align:center;color:#7187a8;font-size:12px;padding:20px}
+table{width:100%;border-collapse:collapse}td,th{padding:12px;border-bottom:1px solid #294365;text-align:left}th{color:#8edfff}
+@media(max-width:600px){header{padding:14px}.logo{font-size:22px}.panel{padding:18px}.hero{padding-top:22px}.row button{width:100%}}
+</style></head>
+<body>
+<header><div><div class="logo">QUIZ<span>PRO</span></div><div class="tag">TUDÁS. TEMPÓ. GYŐZELEM.</div></div><div id="headerUser" class="muted small">Jelentkezz be a játékhoz</div></header>
+<main>
+<section id="gate" class="screen active">
+ <div class="panel" style="max-width:520px;margin:55px auto;text-align:center">
+  <div style="font-size:48px">🔐</div>
+  <h1 style="margin:8px 0">QUIZPRO belépés</h1>
+  <p class="muted">A folytatáshoz add meg a belépőkódot!</p>
+  <label style="text-align:left">Belépőkód</label>
+  <input id="accessCode" type="password" placeholder="Belépőkód" autocomplete="off" onkeydown="if(event.key==='Enter')checkAccess()">
+  <button style="width:100%" onclick="checkAccess()">Belépés</button>
+  <div id="gateMsg" class="notice hidden" role="alert"></div>
+ </div>
+</section>
+<section id="home" class="screen">
+ <div class="hero"><h1>Üdv a <em>QUIZPRO</em>-ban!</h1><p>Válaszd ki, melyik kihívásban szeretnél részt venni.</p></div>
+ <div class="grid">
+  <div class="gamecard" onclick="chooseGame('QUIZPRO')"><div class="symbol">⚡</div><h2>QUIZPRO</h2><p>Gyors, izgalmas tudáspróba pontokkal és eredményekkel.</p><button>Belépés a QUIZPRO-ba</button></div>
+  <div class="gamecard" onclick="chooseGame('QUIZPROmax')"><div class="symbol">🏆</div><h2>QUIZPROmax</h2><p>A nagy kihívás: szintek, XP, jelvények és ranglista.</p><button>Belépés a QUIZPROmaxba</button></div>
+ </div>
+ <div class="panel"><div class="topline"><div><h2>Mi vár rád?</h2><p class="muted">Profil becenévvel és 6 számjegyű PIN-kóddal, különböző játékmódok, pontok, XP és jelvények.</p></div><span class="pill">2. generáció</span></div></div>
+</section>
+<section id="account" class="screen">
+ <div class="panel" style="max-width:520px;margin:35px auto">
+  <div class="topline"><h2 id="accountTitle">QUIZPRO – Profil</h2><button class="secondary" onclick="show('home')">Vissza</button></div>
+  <p class="muted">Válassz meglévő profilt, vagy hozz létre újat.</p>
+  <label>Profil kiválasztása</label><select id="profileSelect"><option value="">Új profil létrehozása</option></select>
+  <div id="newProfile"><label>Becenév</label><input id="nickname" maxlength="18" placeholder="Pl. Andris"><label>6 számjegyű PIN</label><input id="pin" inputmode="numeric" maxlength="6" placeholder="••••••" type="password"></div>
+  <button style="width:100%" onclick="login()">Tovább</button><div id="accountMsg" class="notice hidden"></div>
+ </div>
+</section>
+<section id="dashboard" class="screen">
+ <div class="topline"><div><span class="pill" id="gamePill">QUIZPRO</span><h1 id="welcome" style="margin:10px 0">Szia!</h1></div><div class="row" style="flex:0 1 auto"><button class="secondary" onclick="show('home')">Főoldal</button><button class="secondary" onclick="logout()">Kilépés</button></div></div>
+ <div class="grid" style="margin:18px 0"><div class="stat"><b id="statPoints">0</b><span>ÖSSZPONT</span></div><div class="stat"><b id="statXP">0</b><span>XP</span></div><div class="stat"><b id="statBadges">0</b><span>JELVÉNY</span></div><div class="stat"><b id="statPlayed">0</b><span>JÁTÉK</span></div></div>
+ <div class="panel"><h2>Válassz játékmódot</h2><div class="grid">
+  <div class="gamecard" onclick="startQuiz('classic')"><div class="symbol">📘</div><h2>Klasszikus</h2><p>Gondolkodj nyugodtan, és gyűjts pontokat!</p><button>Indítás</button></div>
+  <div class="gamecard" onclick="startQuiz('flash')"><div class="symbol">⚡</div><h2>Flash</h2><p>15 kérdés, kérdésenként 10 másodperc.</p><button>Indítás</button></div>
+  <div class="gamecard" onclick="startQuiz('timed')"><div class="symbol">⏱️</div><h2>Időre menő</h2><p>Verseny az idővel, gyors válaszokkal.</p><button>Indítás</button></div>
+  <div class="gamecard" onclick="show('custom')"><div class="symbol">🧩</div><h2>Saját kvíz</h2><p>Állíts össze legfeljebb 10 kérdésből álló kvízt.</p><button>Saját kvíz</button></div>
+ </div></div>
+ <div class="grid"><div class="panel"><h2>🏅 Jelvényeim</h2><div id="badgeList" class="muted">Még nincs jelvényed.</div></div><div class="panel"><h2>📊 Ranglista</h2><div id="leaderboard"></div></div></div>
+ <div class="row"><button class="secondary" onclick="show('admin')">Adminisztráció</button><button class="secondary" onclick="show('history')">Eredményeim</button></div>
+</section>
+<section id="quiz" class="screen">
+ <div class="topline"><div><span class="pill" id="modeLabel">Klasszikus</span><p class="muted" id="quizMeta">1 / 15 kérdés</p></div><div class="stat"><b id="timer">∞</b><span>HÁTRALÉVŐ IDŐ</span></div></div>
+ <div class="progress"><div id="progressBar"></div></div>
+ <div class="panel"><div class="muted" id="categoryLabel">Vegyes</div><div class="qtitle" id="questionText"></div><div id="answers"></div><div id="feedback" class="notice hidden"></div><div class="topline"><span class="muted small" id="pointsLabel">Helyes válasz: +10 pont</span><button id="nextBtn" onclick="nextQuestion()" disabled>Következő</button></div></div>
+ <button class="secondary" onclick="quitQuiz()">Kilépés a kvízből</button>
+</section>
+<section id="result" class="screen"><div class="panel" style="text-align:center;max-width:650px;margin:40px auto"><div style="font-size:55px">🏆</div><h1 id="resultTitle">Szép munka!</h1><p class="muted" id="resultText"></p><div class="grid"><div class="stat"><b id="resultScore">0</b><span>PONT</span></div><div class="stat"><b id="resultCorrect">0/15</b><span>HELYES</span></div><div class="stat"><b id="resultXP">0</b><span>XP</span></div></div><div id="newBadge" class="notice hidden"></div><br><button onclick="show('dashboard')">Vissza a profilomhoz</button></div></section>
+<section id="custom" class="screen"><div class="panel"><div class="topline"><h2>Saját kvíz készítése</h2><button class="secondary" onclick="show('dashboard')">Vissza</button></div><p class="muted">Legfeljebb 10 kérdést adhatsz hozzá. A válaszok közül jelöld meg a helyeset.</p><div id="customFields"></div><button class="secondary" onclick="addCustom()">+ Kérdés hozzáadása</button> <button onclick="runCustom()">Kvíz indítása</button><div id="customMsg" class="notice hidden"></div></div></section>
+<section id="history" class="screen"><div class="panel"><div class="topline"><h2>Eredményeim</h2><button class="secondary" onclick="show('dashboard')">Vissza</button></div><div id="historyList"></div></div></section>
+<section id="admin" class="screen"><div class="panel"><div class="topline"><h2>Adminisztráció</h2><button class="secondary" onclick="show('dashboard')">Vissza</button></div><div id="adminLock"><p class="muted">Az adminfelület első használatakor hozz létre admin PIN-t. Ez a PIN ezen az eszközön tárolódik.</p><label>Admin PIN</label><input id="adminPin" type="password" inputmode="numeric" placeholder="Admin PIN"><button onclick="adminEnter()">Belépés / beállítás</button></div><div id="adminPanel" class="hidden"><h3>Új kérdés hozzáadása</h3><label>Kategória</label><input id="aqCat" placeholder="Pl. Tudomány"><label>Nehézség</label><select id="aqDiff"><option>Könnyű</option><option selected>Közepes</option><option>Nehéz</option></select><label>Kérdés</label><input id="aqText" placeholder="Írd ide a kérdést"><div class="row"><div><label>1. válasz</label><input id="a0"></div><div><label>2. válasz</label><input id="a1"></div></div><div class="row"><div><label>3. válasz</label><input id="a2"></div><div><label>4. válasz</label><input id="a3"></div></div><label>Helyes válasz sorszáma</label><select id="aqCorrect"><option value="0">1.</option><option value="1">2.</option><option value="2">3.</option><option value="3">4.</option></select><button onclick="addAdminQuestion()">Kérdés mentése</button><div id="adminMsg" class="notice hidden"></div><hr style="border-color:#294365;margin:25px 0"><h3>Adatok</h3><p id="adminStats" class="muted"></p><button class="danger" onclick="resetLocal()">Helyi adatok törlése</button></div></div></section>
+</main><footer>QUIZPRO • 2. generáció • A játékadatok ebben a böngészőben tárolódnak.</footer>
+<script>
+const KEY='quizpro_v2_data';
+const seed=[
+['Földrajz','Melyik a Föld legnagyobb óceánja?',['Atlanti-óceán','Csendes-óceán','Indiai-óceán','Jeges-tenger'],1,'Könnyű'],
+['Tudomány','Melyik bolygót nevezik vörös bolygónak?',['Vénusz','Jupiter','Mars','Szaturnusz'],2,'Könnyű'],
+['Állatok','Hány lába van egy póknak?',['6','8','10','12'],1,'Könnyű'],
+['Matematika','Mennyi 12 × 8?',['86','94','96','108'],2,'Könnyű'],
+['Űr','Melyik csillaghoz tartozik a Föld?',['Sarkcsillag','Nap','Szíriusz','Vega'],1,'Könnyű'],
+['Történelem','Melyik város Magyarország fővárosa?',['Szeged','Debrecen','Budapest','Pécs'],2,'Könnyű'],
+['Biológia','Melyik szervünk pumpálja a vért?',['Tüdő','Szív','Máj','Vese'],1,'Könnyű'],
+['Irodalom','Ki írta a János vitézt?',['Arany János','Petőfi Sándor','Jókai Mór','Ady Endre'],1,'Közepes'],
+['Földrajz','Melyik ország fővárosa Helsinki?',['Svédország','Norvégia','Finnország','Dánia'],2,'Közepes'],
+['Tudomány','Milyen képlet jelöli a vizet?',['CO₂','O₂','H₂O','NaCl'],2,'Könnyű'],
+['Sport','Hány játékos van egyszerre egy focicsapatban a pályán?',['9','10','11','12'],2,'Könnyű'],
+['Matematika','Mennyi 144 négyzetgyöke?',['10','11','12','14'],2,'Közepes'],
+['Állatok','Melyik emlős képes aktív repülésre?',['Pingvin','Denevér','Strucc','Koala'],1,'Közepes'],
+['Űr','Melyik bolygónak van látványos gyűrűrendszere?',['Merkúr','Mars','Szaturnusz','Föld'],2,'Könnyű'],
+['Történelem','Melyik évben volt a honfoglalás hagyományos dátuma?',['895','1000','1241','1526'],0,'Közepes'],
+['Kémia','Mi az oxigén vegyjele?',['Ox','O','Og','Om'],1,'Könnyű'],
+['Földrajz','Melyik a legmagasabb hegy a Földön tengerszint felett?',['K2','Mont Blanc','Mount Everest','Kilimandzsáró'],2,'Közepes'],
+['Biológia','Melyik vérsejt szállítja főként az oxigént?',['Fehérvérsejt','Vörösvérsejt','Vérlemezke','Plazma'],1,'Közepes'],
+['Tudomány','Mennyi a fénysebesség vákuumban közelítőleg?',['30 000 km/s','150 000 km/s','300 000 km/s','1 000 000 km/s'],2,'Nehéz'],
+['Irodalom','Ki írta az Egri csillagokat?',['Mikszáth Kálmán','Gárdonyi Géza','Móra Ferenc','Jókai Mór'],1,'Közepes'],
+['Földrajz','Melyik folyó folyik át Párizson?',['Temze','Duna','Szajna','Rajna'],2,'Közepes'],
+['Sport','Hány méter egy olimpiai úszómedence hossza?',['25','33','50','100'],2,'Könnyű'],
+['Matematika','Mennyi 15²?',['125','200','225','250'],2,'Közepes'],
+['Állatok','Mi a legnagyobb ma élő szárazföldi állat?',['Fehér orrszarvú','Afrikai elefánt','Zsiráf','Víziló'],1,'Könnyű'],
+['Tudomány','Melyik gázból van a legtöbb a Föld légkörében?',['Oxigén','Szén-dioxid','Nitrogén','Hidrogén'],2,'Közepes'],
+['Történelem','Melyik ókori civilizáció építette a piramisokat Gízában?',['Római','Egyiptomi','Görög','Perzsa'],1,'Könnyű'],
+['Űr','Melyik bolygó van legközelebb a Naphoz?',['Vénusz','Föld','Merkúr','Mars'],2,'Könnyű'],
+['Kémia','Mi a konyhasó képlete?',['H₂O','NaCl','CO₂','HCl'],1,'Közepes'],
+['Földrajz','Melyik kontinensen található a Szahara?',['Ázsia','Afrika','Dél-Amerika','Ausztrália'],1,'Könnyű'],
+['Biológia','Hogyan készít a növény tápanyagot fény segítségével?',['Erjedéssel','Fotoszintézissel','Párologtatással','Légzéssel'],1,'Közepes'],
+['Sport','Melyik sportágban használják a pillangóúszás elnevezést?',['Kajak','Úszás','Evezés','Vízilabda'],1,'Könnyű'],
+['Matematika','Mennyi 7 × 9 + 3?',['60','63','66','72'],2,'Közepes'],
+['Irodalom','Melyik mű szereplője Toldi Miklós?',['Toldi','A Pál utcai fiúk','Légy jó mindhalálig','Az ember tragédiája'],0,'Közepes'],
+['Tudomány','Melyik anyag vezeti jól az elektromos áramot?',['Gumi','Réz','Üveg','Fa'],1,'Könnyű'],
+['Földrajz','Melyik a világ legnagyobb országa terület szerint?',['Kanada','Kína','Oroszország','USA'],2,'Közepes'],
+['Állatok','Melyik állat tojásrakó emlős?',['Delfin','Kacsacsőrű emlős','Denevér','Oroszlán'],1,'Nehéz'],
+['Történelem','Ki volt az első magyar király?',['Mátyás','IV. Béla','Szent István','Könyves Kálmán'],2,'Könnyű'],
+['Űr','Mi a Tejútrendszer?',['Egy bolygó','Egy galaxis','Egy üstökös','Egy csillag'],1,'Közepes'],
+['Matematika','Mennyi 3/4 tizedestört alakban?',['0,25','0,5','0,75','1,25'],2,'Közepes'],
+['Biológia','Melyik szervünk felelős főként a légzésért?',['Szív','Tüdő','Gyomor','Agy'],1,'Könnyű'],
+['Földrajz','Melyik tenger választja el Európát Afrikától?',['Balti-tenger','Földközi-tenger','Északi-tenger','Fekete-tenger'],1,'Közepes'],
+['Tudomány','Milyen halmazállapotú a szárazjég normál körülmények között?',['Folyékony','Szilárd','Gáz','Plazma'],1,'Nehéz'],
+['Sport','Hány karika van az olimpiai jelképen?',['4','5','6','7'],1,'Könnyű'],
+['Kémia','Melyik a periódusos rendszer első eleme?',['Hélium','Oxigén','Hidrogén','Lítium'],2,'Közepes'],
+['Állatok','Melyik állat a leggyorsabb szárazföldi futó?',['Oroszlán','Gepárd','Antilop','Ló'],1,'Könnyű'],
+['Irodalom','Ki írta a Himnusz szövegét?',['Vörösmarty Mihály','Kölcsey Ferenc','Petőfi Sándor','Berzsenyi Dániel'],1,'Közepes'],
+['Földrajz','Melyik országban található a Machu Picchu?',['Chile','Peru','Mexikó','Brazília'],1,'Közepes'],
+['Tudomány','Melyik mértékegység a teljesítmény SI-egysége?',['Joule','Watt','Newton','Pascal'],1,'Nehéz'],
+['Matematika','Mennyi 2⁵?',['16','24','32','64'],2,'Közepes'],
+['Biológia','Melyik állítás igaz a kétéltűekre?',['Csak sós vízben élnek','Bőrük is részt vehet a légzésben','Mind emlősök','Soha nem raknak petét'],1,'Nehéz'],
+['Történelem','Melyik évben ért véget a második világháború Európában?',['1943','1944','1945','1946'],2,'Közepes'],
+['Űr','Mi okozza a Hold fázisait?',['A Hold saját fénye','A Nap és a Hold relatív helyzete','A Föld árnyéka mindig','A felhők'],1,'Nehéz'],
+['Sport','Melyik úszásnem magyar neve a breaststroke?',['Gyorsúszás','Hátúszás','Mellúszás','Pillangóúszás'],2,'Könnyű'],
+['Kémia','Milyen pH-érték alatt savas egy vizes oldat 25 °C-on?',['7 alatt','7 felett','Pontosan 7','14 felett'],0,'Közepes'],
+['Földrajz','Melyik ország zászlajában szerepel juharlevél?',['Ausztrália','Kanada','Írország','Svájc'],1,'Könnyű'],
+['Tudomány','Melyik erő tartja a bolygókat a Nap körüli pályán?',['Mágneses erő','Gravitáció','Súrlódás','Elektromos taszítás'],1,'Közepes'],
+['Matematika','Mennyi 1,2 + 0,85?',['1,95','2,05','2,15','2,5'],1,'Közepes'],
+['Állatok','Melyik állatcsoporthoz tartozik a cápa?',['Emlősök','Csontos halak','Porcos halak','Kétéltűek'],2,'Közepes'],
+['Történelem','Melyik város volt az ókori Római Birodalom központja?',['Athén','Róma','Alexandria','Spárta'],1,'Könnyű']
+];
+let db=loadDB(), currentGame='QUIZPRO', user=null, quiz=[],qi=0,score=0,correct=0,mode='classic',timerId=null,seconds=0,locked=false,custom=[];
+const ACCESS_CODE='QUIZPRO.@10';
+function checkAccess(){const input=document.getElementById('accessCode').value;const msg=document.getElementById('gateMsg');if(input===ACCESS_CODE){msg.classList.add('hidden');document.getElementById('accessCode').value='';show('home')}else{msg.textContent='Hibás belépőkód. Próbáld újra!';msg.classList.remove('hidden');document.getElementById('accessCode').select()}}
+function loadDB(){try{let d=JSON.parse(localStorage.getItem(KEY));if(d)return d}catch(e){}return {profiles:[],questions:seed.map((x,i)=>({id:i,cat:x[0],text:x[1],answers:x[2],correct:x[3],difficulty:x[4]})),adminHash:null}}
+function save(){localStorage.setItem(KEY,JSON.stringify(db))}
+function show(id){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');if(id==='dashboard')refreshDash();if(id==='history')renderHistory();if(id==='custom'&&!document.querySelector('#customFields .customQ'))addCustom()}
+function chooseGame(g){currentGame=g;document.getElementById('accountTitle').textContent=g+' – Profil';fillProfiles();show('account')}
+function fillProfiles(){let s=document.getElementById('profileSelect');s.innerHTML='<option value="">Új profil létrehozása</option>';db.profiles.forEach((p,i)=>s.add(new Option(p.nick+' • '+p.game,i)));s.onchange=()=>document.getElementById('newProfile').classList.toggle('hidden',s.value!=='')}
+function login(){let sel=document.getElementById('profileSelect').value,pin=document.getElementById('pin').value,nick=document.getElementById('nickname').value.trim(),msg=document.getElementById('accountMsg');msg.classList.remove('hidden');if(sel!==''){let p=db.profiles[+sel];if(p.game!==currentGame){msg.textContent='Ez a profil a másik játékváltozathoz tartozik.';return}if(p.pin!==pin){msg.textContent='Hibás PIN-kód.';return}user=p}else{if(!nick||!/^\d{6}$/.test(pin)){msg.textContent='Adj meg becenevet és pontosan 6 számjegyű PIN-kódot!';return}if(db.profiles.some(p=>p.nick.toLowerCase()===nick.toLowerCase()&&p.game===currentGame)){msg.textContent='Ez a becenév már foglalt ebben a játékváltozatban.';return}user={nick,pin,game:currentGame,points:0,xp:0,badges:[],played:0,history:[]};db.profiles.push(user);save()}document.getElementById('headerUser').textContent=user.nick;show('dashboard')}
+function logout(){user=null;document.getElementById('headerUser').textContent='Jelentkezz be a játékhoz';show('home')}
+function refreshDash(){if(!user)return;document.getElementById('welcome').textContent='Szia, '+user.nick+'!';document.getElementById('gamePill').textContent=user.game;['points','xp','badges','played'].forEach(k=>document.getElementById('stat'+k[0].toUpperCase()+k.slice(1)).textContent=k==='badges'?user.badges.length:user[k]);document.getElementById('badgeList').innerHTML=user.badges.length?user.badges.map(b=>'<span class="pill" style="margin:4px">'+b+'</span>').join(''):'Még nincs jelvényed. Játssz, és szerezz egyet!';let rank=db.profiles.filter(p=>p.game===user.game).sort((a,b)=>b.points-a.points).slice(0,8);document.getElementById('leaderboard').innerHTML='<table><tr><th>#</th><th>Játékos</th><th>Pont</th></tr>'+rank.map((p,i)=>`<tr><td>${i+1}.</td><td>${esc(p.nick)}</td><td>${p.points}</td></tr>`).join('')+'</table>'}
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function startQuiz(m){mode=m;let pool=shuffle(db.questions);let n=m==='flash'?15:Math.min(15,pool.length);quiz=pool.slice(0,n);if(quiz.length===0){alert('Még nincs kérdés az adatbázisban.');return}qi=0;score=0;correct=0;show('quiz');renderQuestion()}
+function renderQuestion(){locked=false;let q=quiz[qi];document.getElementById('modeLabel').textContent=mode==='flash'?'FLASH • 10 mp':mode==='timed'?'IDŐRE MENŐ':'KLASSZIKUS';document.getElementById('quizMeta').textContent=(qi+1)+' / '+quiz.length+' kérdés';document.getElementById('progressBar').style.width=(qi/quiz.length*100)+'%';document.getElementById('categoryLabel').textContent=q.cat+' • '+q.difficulty;document.getElementById('questionText').textContent=q.text;document.getElementById('feedback').classList.add('hidden');document.getElementById('nextBtn').disabled=true;document.getElementById('nextBtn').textContent=qi===quiz.length-1?'Eredmény':'Következő';document.getElementById('answers').innerHTML='';q.answers.forEach((a,i)=>{let b=document.createElement('button');b.className='answer';b.textContent=(i+1)+'. '+a;b.onclick=()=>answer(i,b);document.getElementById('answers').appendChild(b)});clearInterval(timerId);seconds=mode==='flash'?10:mode==='timed'?20:0;document.getElementById('timer').textContent=seconds?seconds+' mp':'∞';if(seconds)timerId=setInterval(()=>{seconds--;document.getElementById('timer').textContent=seconds+' mp';if(seconds<=0){clearInterval(timerId);if(!locked)answer(-1,null,true)}},1000)}
+function answer(i,btn,timeout=false){if(locked)return;locked=true;clearInterval(timerId);let q=quiz[qi],ok=i===q.correct;if(ok){correct++;score+=10; if(mode==='flash'||mode==='timed')score+=Math.max(0,seconds)}document.querySelectorAll('.answer').forEach((b,j)=>{b.disabled=true;if(j===q.correct)b.classList.add('correct');else if(j===i)b.classList.add('wrong')});let f=document.getElementById('feedback');f.classList.remove('hidden');f.textContent=timeout?'Lejárt az idő!':ok?'✓ Helyes válasz! +10 pont':'✕ Nem ez a helyes válasz. A helyes: '+q.answers[q.correct];document.getElementById('pointsLabel').textContent='Eddigi pont: '+score;document.getElementById('nextBtn').disabled=false}
+function nextQuestion(){if(!locked)return;if(qi<quiz.length-1){qi++;renderQuestion()}else finishQuiz()}
+function finishQuiz(){clearInterval(timerId);let xp=correct*5+score;user.points+=score;user.xp+=xp;user.played++;let newB=[];if(correct===quiz.length&&!user.badges.includes('Hibátlan kör')){user.badges.push('Hibátlan kör');newB.push('Hibátlan kör')}if(user.played===1&&!user.badges.includes('Első játék')){user.badges.push('Első játék');newB.push('Első játék')}if(user.points>=100&&!user.badges.includes('100 pontos')){user.badges.push('100 pontos');newB.push('100 pontos')}user.history.unshift({date:new Date().toLocaleString('hu-HU'),mode,score,correct,total:quiz.length,xp});save();document.getElementById('resultScore').textContent=score;document.getElementById('resultCorrect').textContent=correct+'/'+quiz.length;document.getElementById('resultXP').textContent=xp;document.getElementById('resultTitle').textContent=correct===quiz.length?'Tökéletes kör!':'Szép munka, '+user.nick+'!';document.getElementById('resultText').textContent='A kvíz véget ért. Minden játék közelebb visz a következő szinthez!';let nb=document.getElementById('newBadge');nb.classList.toggle('hidden',!newB.length);nb.textContent=newB.length?'Új jelvény: '+newB.join(', '):'';show('result')}
+function quitQuiz(){if(confirm('Biztosan kilépsz? Ez a kör nem kerül mentésre.')){clearInterval(timerId);show('dashboard')}}
+function addCustom(){if(custom.length>=10)return;custom.push({text:'',answers:['','','',''],correct:0});renderCustom()}
+function renderCustom(){let root=document.getElementById('customFields');root.innerHTML='';custom.forEach((q,i)=>{let d=document.createElement('div');d.className='panel customQ';d.innerHTML=`<h3>${i+1}. kérdés</h3><label>Kérdés</label><input data-i="${i}" data-k="text" value="${esc(q.text)}" placeholder="Kérdés szövege"><div class="row">${q.answers.map((a,j)=>`<div><label>${j+1}. válasz</label><input data-i="${i}" data-a="${j}" value="${esc(a)}" placeholder="Válasz"></div>`).join('')}</div><label>Helyes válasz</label><select data-i="${i}" data-k="correct">${q.answers.map((a,j)=>`<option value="${j}" ${q.correct===j?'selected':''}>${j+1}. válasz</option>`).join('')}</select><button class="danger" onclick="removeCustom(${i})">Kérdés törlése</button>`;root.appendChild(d)});root.querySelectorAll('input,select').forEach(el=>el.oninput=()=>{let i=+el.dataset.i;if(el.dataset.a!==undefined)custom[i].answers[+el.dataset.a]=el.value;else if(el.dataset.k==='correct')custom[i].correct=+el.value;else custom[i].text=el.value});}
+function removeCustom(i){custom.splice(i,1);renderCustom()}
+function runCustom(){let msg=document.getElementById('customMsg');msg.classList.remove('hidden');if(!custom.length||custom.some(q=>!q.text.trim()||q.answers.some(a=>!a.trim()))){msg.textContent='Töltsd ki az összes kérdést és mind a négy választ!';return}quiz=custom.map((q,i)=>({id:'c'+i,cat:'Saját kvíz',difficulty:'Egyéni',text:q.text,answers:[...q.answers],correct:+q.correct}));qi=0;score=0;correct=0;mode='classic';show('quiz');renderQuestion()}
+function renderHistory(){document.getElementById('historyList').innerHTML=user.history.length?'<table><tr><th>Dátum</th><th>Mód</th><th>Eredmény</th><th>Pont</th></tr>'+user.history.map(h=>`<tr><td>${h.date}</td><td>${h.mode}</td><td>${h.correct}/${h.total}</td><td>${h.score}</td></tr>`).join('')+'</table>':'Még nincs mentett eredményed.'}
+function adminEnter(){let pin=document.getElementById('adminPin').value;if(!pin){alert('Adj meg egy admin PIN-t!');return}if(!db.adminHash){db.adminHash=pin;save()}if(db.adminHash!==pin){alert('Hibás admin PIN.');return}document.getElementById('adminLock').classList.add('hidden');document.getElementById('adminPanel').classList.remove('hidden');document.getElementById('adminStats').textContent=db.questions.length+' kérdés • '+db.profiles.length+' profil ezen az eszközön.'}
+function addAdminQuestion(){let text=document.getElementById('aqText').value.trim(),answers=[0,1,2,3].map(i=>document.getElementById('a'+i).value.trim());let msg=document.getElementById('adminMsg');msg.classList.remove('hidden');if(!text||answers.some(a=>!a)){msg.textContent='Minden mezőt tölts ki!';return}db.questions.push({id:'admin'+Date.now(),cat:document.getElementById('aqCat').value||'Vegyes',difficulty:document.getElementById('aqDiff').value,text,answers,correct:+document.getElementById('aqCorrect').value});save();msg.textContent='A kérdés elmentve!';document.getElementById('adminStats').textContent=db.questions.length+' kérdés • '+db.profiles.length+' profil ezen az eszközön.';['aqText','a0','a1','a2','a3'].forEach(id=>document.getElementById(id).value='')}
+function resetLocal(){if(confirm('Biztosan törlöd az összes QUIZPRO-profilt, eredményt és saját kérdést ezen az eszközön?')){localStorage.removeItem(KEY);location.reload()}}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+fillProfiles();
+</script></body></html>
