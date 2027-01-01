@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#07152f">
-<title>QUIZPRO – Tudáspróba</title>
+<title>QUIZPRO.hu – Tudáspróba</title>
 <style>
 :root{--bg:#061126;--panel:#0b1d3d;--panel2:#102750;--blue:#1677ff;--cyan:#37c9ff;--text:#f4f8ff;--muted:#a9bad6;--green:#21c77a;--red:#ff5268;--gold:#ffc94a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#123b78 0,#07152f 48%,#030a18 100%);color:var(--text);font-family:Inter,system-ui,Arial,sans-serif;min-height:100vh}
@@ -26,12 +26,12 @@ table{width:100%;border-collapse:collapse}td,th{padding:12px;border-bottom:1px s
 @media(max-width:600px){header{padding:14px}.logo{font-size:22px}.panel{padding:18px}.hero{padding-top:22px}.row button{width:100%}}
 </style></head>
 <body>
-<header><div><div class="logo">QUIZ<span>PRO</span></div><div class="tag">TUDÁS. TEMPÓ. GYŐZELEM.</div></div><div id="headerUser" class="muted small">Jelentkezz be a játékhoz</div></header>
+<header><div><div class="logo">QUIZ<span>PRO.hu</span></div><div class="tag">TUDÁS. TEMPÓ. GYŐZELEM.</div></div><div id="headerUser" class="muted small">Jelentkezz be a játékhoz</div></header>
 <main>
 <section id="gate" class="screen active">
  <div class="panel" style="max-width:520px;margin:55px auto;text-align:center">
   <div style="font-size:48px">🔐</div>
-  <h1 style="margin:8px 0">QUIZPRO belépés</h1>
+  <h1 style="margin:8px 0">QUIZPRO.hu belépés</h1>
   <p class="muted">A folytatáshoz add meg a belépőkódot!</p>
   <label style="text-align:left">Belépőkód</label>
   <input id="accessCode" type="password" placeholder="Belépőkód" autocomplete="off" onkeydown="if(event.key==='Enter')checkAccess()">
@@ -40,7 +40,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:12px;border-bottom:1px s
  </div>
 </section>
 <section id="home" class="screen">
- <div class="hero"><h1>Üdv a <em>QUIZPRO</em>-ban!</h1><p>Válaszd ki, melyik kihívásban szeretnél részt venni.</p></div>
+ <div class="hero"><h1>Üdv a <em>QUIZPRO.hu</em>-n!</h1><p>Válaszd ki, melyik kihívásban szeretnél részt venni.</p></div>
  <div class="grid">
   <div class="gamecard" onclick="chooseGame('QUIZPRO')"><div class="symbol">⚡</div><h2>QUIZPRO</h2><p>Gyors, izgalmas tudáspróba pontokkal és eredményekkel.</p><button>Belépés a QUIZPRO-ba</button></div>
   <div class="gamecard" onclick="chooseGame('QUIZPROmax')"><div class="symbol">🏆</div><h2>QUIZPROmax</h2><p>A nagy kihívás: szintek, XP, jelvények és ranglista.</p><button>Belépés a QUIZPROmaxba</button></div>
@@ -88,7 +88,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:12px;border-bottom:1px s
  </div>
 </section>
 <section id="admin" class="screen"><div class="panel"><div class="topline"><h2>Adminisztráció</h2><button class="secondary" onclick="show('dashboard')">Vissza</button></div><div id="adminLock"><p class="muted">Az adminfelület első használatakor hozz létre admin PIN-t. Ez a PIN ezen az eszközön tárolódik.</p><label>Admin PIN</label><input id="adminPin" type="password" inputmode="numeric" placeholder="Admin PIN"><button onclick="adminEnter()">Belépés / beállítás</button></div><div id="adminPanel" class="hidden"><h3>Új kérdés hozzáadása</h3><label>Kategória</label><input id="aqCat" placeholder="Pl. Tudomány"><label>Nehézség</label><select id="aqDiff"><option>Könnyű</option><option selected>Közepes</option><option>Nehéz</option></select><label>Kérdés</label><input id="aqText" placeholder="Írd ide a kérdést"><div class="row"><div><label>1. válasz</label><input id="a0"></div><div><label>2. válasz</label><input id="a1"></div></div><div class="row"><div><label>3. válasz</label><input id="a2"></div><div><label>4. válasz</label><input id="a3"></div></div><label>Helyes válasz sorszáma</label><select id="aqCorrect"><option value="0">1.</option><option value="1">2.</option><option value="2">3.</option><option value="3">4.</option></select><button onclick="addAdminQuestion()">Kérdés mentése</button><div id="adminMsg" class="notice hidden"></div><hr style="border-color:#294365;margin:25px 0"><h3>Adatok</h3><p id="adminStats" class="muted"></p><button class="danger" onclick="resetLocal()">Helyi adatok törlése</button></div></div></section>
-</main><footer>QUIZPRO • 2. generáció • A játékadatok ebben a böngészőben tárolódnak.</footer>
+</main><footer>QUIZPRO.hu • 2. generáció • A játékadatok ebben a böngészőben tárolódnak.</footer>
 <script>
 const KEY='quizpro_v2_data';
 const seed=[
