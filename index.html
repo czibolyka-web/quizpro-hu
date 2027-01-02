@@ -25,6 +25,9 @@
 <h2 id="gameName" class="game-title"></h2>
 <label for="playerName">Becenév a közös ranglistához</label>
 <input id="playerName" maxlength="24" placeholder="Becenév" autocomplete="nickname">
+<label for="playerPin">Saját, 6 jegyű PIN</label>
+<input id="playerPin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="6 számjegy" autocomplete="current-password">
+<p class="muted">Első alkalommal ezen az eszközön hozod létre. Később ugyanitt a PIN-nel tudod igazolni a beceneved. A PIN nem kerül a ranglistára.</p>
 <label for="quizMode">Játékmód</label>
 <select id="quizMode"><option>Klasszikus</option><option>Flash</option><option>Villámkvíz</option></select>
 <button onclick="startQuiz()">Kvíz indítása</button>
@@ -37,9 +40,10 @@
 </section>
 <section id="profile" class="panel hidden">
 <h2>QUIZPRO Adatlap</h2>
-<p>A játékhoz nem kell a valódi neved és e-mail-címed. Csak egy becenév szükséges a ranglistához.</p>
+<p>A játékhoz nem kell a valódi neved és e-mail-címed. Becenév és egy 6 jegyű PIN szükséges a ranglistához.</p>
 <label for="profileName">Becenév</label><input id="profileName" maxlength="24" placeholder="Becenév">
-<button onclick="saveProfile()">Becenév mentése</button>
+<label for="profilePin">Saját, 6 jegyű PIN</label><input id="profilePin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="6 számjegy" autocomplete="current-password">
+<button onclick="saveProfile()">Adatok mentése</button>
 <p id="profileMessage" class="error" role="alert"></p>
 <p class="muted">A Párbajhoz nem tartozik ranglista.</p>
 <button onclick="backToMenu()">Vissza</button>
@@ -64,16 +68,41 @@ const QUESTIONS=[
 let selectedProduct='',currentMode='',quizQuestions=[],questionIndex=0,quizScore=0,player='';
 function hideAll(){['login','menu','game','profile'].forEach(id=>document.getElementById(id).classList.add('hidden'))}
 function login(){const value=document.getElementById('access').value;if(value===ACCESS_CODE){hideAll();document.getElementById('menu').classList.remove('hidden');document.getElementById('error').textContent=''}else{document.getElementById('error').textContent='Hibás hozzáférési kód!'}}
-function openGame(product){selectedProduct=product;hideAll();document.getElementById('gameName').textContent=product;document.getElementById('playerName').value=localStorage.getItem('quizpro_nickname')||'';document.getElementById('gameMessage').textContent='';document.getElementById('quizArea').innerHTML='';document.getElementById('rankArea').innerHTML='';document.getElementById('game').classList.remove('hidden')}
-function showProfile(){hideAll();document.getElementById('profileName').value=localStorage.getItem('quizpro_nickname')||'';document.getElementById('profile').classList.remove('hidden')}
-function saveProfile(){const nickname=document.getElementById('profileName').value.trim();if(!nickname){document.getElementById('profileMessage').textContent='Adj meg egy becenevet.';return}localStorage.setItem('quizpro_nickname',nickname);document.getElementById('profileMessage').textContent='';backToMenu()}
+function openGame(product){selectedProduct=product;hideAll();document.getElementById('gameName').textContent=product;document.getElementById('playerName').value=localStorage.getItem('quizpro_nickname')||'';document.getElementById('playerPin').value='';document.getElementById('gameMessage').textContent='';document.getElementById('quizArea').innerHTML='';document.getElementById('rankArea').innerHTML='';document.getElementById('game').classList.remove('hidden')}
+function showProfile(){hideAll();document.getElementById('profileName').value=localStorage.getItem('quizpro_nickname')||'';document.getElementById('profilePin').value='';document.getElementById('profile').classList.remove('hidden')}
+function pinStorageKey(nickname){return'quizpro_pin_'+encodeURIComponent(nickname.trim().toLocaleLowerCase('hu'))}
+function toHex(bytes){return Array.from(bytes,byte=>byte.toString(16).padStart(2,'0')).join('')}
+async function hashPin(salt,pin){const data=new TextEncoder().encode(`${salt}:${pin}`);const digest=await crypto.subtle.digest('SHA-256',data);return toHex(new Uint8Array(digest))}
+async function authenticatePlayer(nickname,pin,messageElement){
+ nickname=nickname.trim();
+ if(!nickname){messageElement.textContent='Adj meg egy becenevet.';return false}
+ if(!/^\d{6}$/.test(pin)){messageElement.textContent='A PIN pontosan 6 számjegy legyen.';return false}
+ try{
+  const key=pinStorageKey(nickname),stored=localStorage.getItem(key);
+  if(stored){
+   const credential=JSON.parse(stored);
+   if(await hashPin(credential.salt,pin)!==credential.hash){messageElement.textContent='Hibás PIN ehhez a becenévhez ezen az eszközön.';return false}
+  }else{
+   const salt=toHex(crypto.getRandomValues(new Uint8Array(16)));
+   localStorage.setItem(key,JSON.stringify({salt,hash:await hashPin(salt,pin)}));
+  }
+  localStorage.setItem('quizpro_nickname',nickname);
+  messageElement.textContent='';
+  return true;
+ }catch(error){
+  messageElement.textContent='Nem sikerült elmenteni vagy ellenőrizni a PIN-t ezen az eszközön.';
+  console.error(error);
+  return false;
+ }
+}
+async function saveProfile(){const nickname=document.getElementById('profileName').value;const pin=document.getElementById('profilePin').value;if(!await authenticatePlayer(nickname,pin,document.getElementById('profileMessage')))return;backToMenu()}
 function backToMenu(){hideAll();document.getElementById('menu').classList.remove('hidden')}
-function startQuiz(mode=document.getElementById('quizMode').value){currentMode=mode;player=document.getElementById('playerName').value.trim();quizQuestions=[...QUESTIONS].sort(()=>Math.random()-.5);questionIndex=0;quizScore=0;document.getElementById('gameMessage').textContent='';document.getElementById('rankArea').innerHTML='';renderQuestion()}
+async function startQuiz(mode=document.getElementById('quizMode').value){player=document.getElementById('playerName').value.trim();if(!await authenticatePlayer(player,document.getElementById('playerPin').value,document.getElementById('gameMessage')))return;currentMode=mode;quizQuestions=[...QUESTIONS].sort(()=>Math.random()-.5);questionIndex=0;quizScore=0;document.getElementById('rankArea').innerHTML='';renderQuestion()}
 function renderQuestion(){const area=document.getElementById('quizArea');if(questionIndex>=quizQuestions.length){area.innerHTML=`<h3>Kész a kvíz!</h3><p class="score">${quizScore} / 150 pont</p><button id="saveScoreButton" onclick="saveScore()">Eredmény mentése a közös ranglistára</button><button onclick="startQuiz(currentMode)">Új játék</button>`;return}const q=quizQuestions[questionIndex];area.innerHTML=`<p>${currentMode} • ${questionIndex+1} / ${quizQuestions.length} • ${quizScore} pont</p><h3>${q[0]}</h3><div>${q[1].map((answer,index)=>`<button class="choice" onclick="answerQuestion(${index})">${answer}</button>`).join('')}</div>`}
 function answerQuestion(answerIndex){if(answerIndex===quizQuestions[questionIndex][2])quizScore+=10;questionIndex++;renderQuestion()}
-function startDuel(){currentMode='Párbaj';document.getElementById('quizArea').innerHTML='';document.getElementById('rankArea').innerHTML='';document.getElementById('gameMessage').textContent='Párbaj mód kiválasztva! Ehhez nem tartozik ranglista.'}
-async function saveScore(){if(currentMode==='Párbaj'||!Number.isInteger(quizScore)||quizScore<0||quizScore>150)return;if(!player)player=document.getElementById('playerName').value.trim();if(!player){document.getElementById('gameMessage').textContent='A mentéshez előbb adj meg egy becenevet.';return}const button=document.getElementById('saveScoreButton');if(button)button.disabled=true;try{const response=await fetch(`${SUPABASE_URL}/rest/v1/quizpro-scores`,{method:'POST',headers:{...SUPABASE_HEADERS,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({product:selectedProduct,mode:currentMode,player,score:quizScore,xp:quizScore})});if(!response.ok)throw new Error(`Mentési hiba (${response.status}): ${await response.text()}`);document.getElementById('gameMessage').textContent='Az eredmény felkerült a közös ranglistára.';await showRanks()}catch(error){if(button)button.disabled=false;document.getElementById('gameMessage').textContent='Nem sikerült menteni. Ellenőrizd a kapcsolatot és a Supabase táblaszabályait.';console.error(error)}}
-async function showRanks(){const rankArea=document.getElementById('rankArea');if(currentMode==='Párbaj'){rankArea.textContent='A Párbajhoz nem tartozik ranglista.';return}if(!selectedProduct){rankArea.textContent='Előbb válassz játékot.';return}const mode=currentMode||document.getElementById('quizMode').value;rankArea.innerHTML='<p>Közös ranglista betöltése…</p>';try{const query=new URLSearchParams({select:'player,score,xp',product:`eq.${selectedProduct}`,mode:`eq.${mode}`,order:'score.desc,created_at.asc',limit:'20'});const response=await fetch(`${SUPABASE_URL}/rest/v1/quizpro-scores?${query}`,{headers:SUPABASE_HEADERS});if(!response.ok)throw new Error(`Betöltési hiba (${response.status}): ${await response.text()}`);const entries=await response.json();rankArea.innerHTML=`<h3>${selectedProduct} – ${mode} közös ranglista</h3>`+(entries.length?entries.map((entry,index)=>`<p>${index+1}. ${escapeHtml(entry.player)} – ${Number(entry.score)} pont • ${Number(entry.xp)} XP</p>`).join(''):'<p>Még nincs mentett eredmény.</p>')}catch(error){rankArea.innerHTML='<p>Nem sikerült betölteni a közös ranglistát. Ellenőrizd a Supabase-kapcsolatot és a SELECT szabályt.</p>';console.error(error)}}
+async function startDuel(){if(!await authenticatePlayer(document.getElementById('playerName').value,document.getElementById('playerPin').value,document.getElementById('gameMessage')))return;currentMode='Párbaj';document.getElementById('quizArea').innerHTML='';document.getElementById('rankArea').innerHTML='';document.getElementById('gameMessage').textContent='Párbaj mód kiválasztva! Ehhez nem tartozik ranglista.'}
+async function saveScore(){if(currentMode==='Párbaj'||!Number.isInteger(quizScore)||quizScore<0||quizScore>150)return;player=document.getElementById('playerName').value.trim();if(!await authenticatePlayer(player,document.getElementById('playerPin').value,document.getElementById('gameMessage')))return;const button=document.getElementById('saveScoreButton');if(button)button.disabled=true;try{const response=await fetch(`${SUPABASE_URL}/rest/v1/quizpro-scores`,{method:'POST',headers:{...SUPABASE_HEADERS,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({product:selectedProduct,mode:currentMode,player,score:quizScore,xp:quizScore})});if(!response.ok)throw new Error(`Mentési hiba (${response.status}): ${await response.text()}`);document.getElementById('gameMessage').textContent='Az eredmény felkerült a közös ranglistára.';await showRanks()}catch(error){if(button)button.disabled=false;document.getElementById('gameMessage').textContent='Nem sikerült menteni. Ellenőrizd a kapcsolatot és a Supabase táblaszabályait.';console.error(error)}}
+async function showRanks(){const rankArea=document.getElementById('rankArea');if(currentMode==='Párbaj'){rankArea.textContent='A Párbajhoz nem tartozik ranglista.';return}if(!selectedProduct){rankArea.textContent='Előbb válassz játékot.';return}if(!await authenticatePlayer(document.getElementById('playerName').value,document.getElementById('playerPin').value,document.getElementById('gameMessage')))return;const mode=currentMode||document.getElementById('quizMode').value;rankArea.innerHTML='<p>Közös ranglista betöltése…</p>';try{const query=new URLSearchParams({select:'player,score,xp',product:`eq.${selectedProduct}`,mode:`eq.${mode}`,order:'score.desc,created_at.asc',limit:'20'});const response=await fetch(`${SUPABASE_URL}/rest/v1/quizpro-scores?${query}`,{headers:SUPABASE_HEADERS});if(!response.ok)throw new Error(`Betöltési hiba (${response.status}): ${await response.text()}`);const entries=await response.json();rankArea.innerHTML=`<h3>${selectedProduct} – ${mode} közös ranglista</h3>`+(entries.length?entries.map((entry,index)=>`<p>${index+1}. ${escapeHtml(entry.player)} – ${Number(entry.score)} pont • ${Number(entry.xp)} XP</p>`).join(''):'<p>Még nincs mentett eredmény.</p>')}catch(error){rankArea.innerHTML='<p>Nem sikerült betölteni a közös ranglistát. Ellenőrizd a Supabase-kapcsolatot és a SELECT szabályt.</p>';console.error(error)}}
 function escapeHtml(value){const element=document.createElement('span');element.textContent=String(value??'');return element.innerHTML}
 document.getElementById('access').addEventListener('keydown',event=>{if(event.key==='Enter')login()});
 </script>
