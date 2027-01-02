@@ -20,10 +20,13 @@ button{background:linear-gradient(90deg,#087cff,#20aaff);border:0;font-weight:bo
 <section id="profile" class="panel hidden"><h2>Profil</h2><label for="nick">Becenév</label><input id="nick" placeholder="Becenév" maxlength="24"><label for="pin">6 számjegyű PIN-kód</label><input id="pin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="••••••"><button onclick="enterApp()">Belépés</button><p id="profileMsg" class="muted"></p></section>
 <section id="app" class="panel hidden"><div class="top"><h2 id="productTitle">QUIZPRO</h2><button style="width:auto;margin:0" onclick="logout()">Kilépés</button></div><div id="productChoices"><button onclick="chooseProduct('QUIZPRO')">QUIZPRO</button><button onclick="chooseProduct('QUIZPROmax')">QUIZPROmax</button></div>
 <div id="modeArea" class="hidden"><h3>Játékmód</h3><div id="modes"></div><button onclick="showRanks()">Ranglista</button><div id="rankArea"></div><div id="quizArea"></div></div></section>
-<p class="muted" style="text-align:center;font-size:12px">Bemutatóverzió: minta kérdésekkel. Az eredmények ezen az eszközön, ebben a böngészőben tárolódnak.</p>
+<p class="muted" style="text-align:center;font-size:12px">Bemutatóverzió: minta kérdésekkel. Közös eredménymentés Supabase-adatbázissal.</p>
 </main>
 <script>
 const ACCESS='QUIZPRO.@10';
+const SUPABASE_URL='https://ruhpapmrfqoebpmjchbp.supabase.co';
+const SUPABASE_KEY='sb_publishable_eyEZT2KsBqy0waCudatGLg_AnejUyDK';
+const supabaseHeaders={apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'};
 const bank=[
 ['Mennyi 2 + 3?',['4','5','6'],1],['Melyik állat ugat?',['Macska','Kutya','Hal'],1],
 ['Hány napból áll egy hét?',['5','6','7'],2],['Melyik szín a fű színe?',['Zöld','Kék','Piros'],0],
@@ -44,6 +47,43 @@ function chooseProduct(p){product=p;document.getElementById('productTitle').text
 function startQuiz(m){mode=m;if(m==='Párbaj'){document.getElementById('quizArea').innerHTML='<p>A párbaj két játékos teljes, 15-15 kérdéses módja a bemutatóban még nincs bekapcsolva.</p>';return}questions=[...bank].sort(()=>Math.random()-.5).slice(0,15);idx=0;score=0;renderQuestion()}
 function renderQuestion(){let area=document.getElementById('quizArea');if(idx>=questions.length){area.innerHTML=`<h3>Vége a játéknak!</h3><p class="score">${score} / 150 pont</p><button onclick="saveScore()">Eredmény mentése</button><button onclick="startQuiz(mode)">Új játék</button>`;return}let q=questions[idx];area.innerHTML=`<div class="top"><b>${mode}</b><span>${idx+1}. / 15</span><span class="score">${score} pont</span></div><h3>${q[0]}</h3><div class="answers">${q[1].map((a,i)=>`<button onclick="answer(${i})">${a}</button>`).join('')}</div>`}
 function answer(n){if(n===questions[idx][2])score+=10;idx++;renderQuestion()}
-function saveScore(){let key='rank_'+product+'_'+mode;let r=JSON.parse(localStorage.getItem(key)||'[]');r.push({name:player,score,xp:score});r.sort((a,b)=>b.score-a.score);localStorage.setItem(key,JSON.stringify(r.slice(0,20)));document.getElementById('quizArea').innerHTML+='<p>Az eredmény elmentve ezen az eszközön.</p>'}
-function showRanks(){let key='rank_'+product+'_'+mode;let r=JSON.parse(localStorage.getItem(key)||'[]');document.getElementById('rankArea').innerHTML='<h3>'+product+' – '+mode+' ranglista</h3>'+(r.length?r.map((x,i)=>`<p>${i+1}. ${x.name} – ${x.score} pont • ${x.xp} XP</p>`).join(''):'<p>Még nincs mentett eredmény.</p>')}
+async function saveScore(){
+ if(mode==='Párbaj')return;
+ if(!Number.isInteger(score)||score<0||score>150)return;
+ let area=document.getElementById('quizArea');
+ try{
+  let response=await fetch(SUPABASE_URL+'/rest/v1/quizpro-scores',{
+   method:'POST',
+   headers:{...supabaseHeaders,Prefer:'return=minimal'},
+   body:JSON.stringify({product,mode,player,score,xp:score})
+  });
+  if(!response.ok)throw new Error(await response.text());
+  area.innerHTML+='<p>A közös ranglistára mentve.</p>';
+  await showRanks();
+ }catch(error){
+  area.innerHTML+='<p>Nem sikerült menteni a közös ranglistára.</p>';
+  console.error(error);
+ }
+}
+async function showRanks(){
+ let rankArea=document.getElementById('rankArea');
+ if(mode==='Párbaj'){
+  rankArea.innerHTML='<p>A Párbajhoz nem tartozik ranglista.</p>';
+  return;
+ }
+ rankArea.innerHTML='<p>Ranglista betöltése…</p>';
+ try{
+  let params=new URLSearchParams({select:'player,score,xp',product:'eq.'+product,mode:'eq.'+mode,order:'score.desc,created_at.desc',limit:'20'});
+  let response=await fetch(SUPABASE_URL+'/rest/v1/quizpro-scores?'+params,{
+   headers:supabaseHeaders
+  });
+  if(!response.ok)throw new Error(await response.text());
+  let r=await response.json();
+  rankArea.innerHTML='<h3>'+product+' – '+mode+' közös ranglista</h3>'+(r.length?r.map((x,i)=>`<p>${i+1}. ${escapeHtml(x.player)} – ${Number(x.score)} pont • ${Number(x.xp)} XP</p>`).join(''):'<p>Még nincs mentett eredmény.</p>');
+ }catch(error){
+  rankArea.innerHTML='<p>Nem sikerült betölteni a közös ranglistát.</p>';
+  console.error(error);
+ }
+}
+function escapeHtml(value){let div=document.createElement('div');div.textContent=String(value??'');return div.innerHTML}
 </script></body></html>
